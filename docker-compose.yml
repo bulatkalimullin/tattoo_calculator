@@ -1,0 +1,79 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: inkscale
+      POSTGRES_PASSWORD: inkscale
+      POSTGRES_DB: inkscale
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inkscale -d inkscale"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://inkscale:inkscale@postgres:5432/inkscale
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: dev-secret-change-me
+    command: >
+      sh -c "cd /app/backend && PYTHONPATH=. arq src.arq_worker.WorkerSettings"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://inkscale:inkscale@postgres:5432/inkscale
+      JWT_SECRET: dev-secret-change-me
+      PARSE_ADMIN_TOKEN: dev-parse-token
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: >
+      sh -c "cd /app/backend && PYTHONPATH=. alembic upgrade head &&
+      PYTHONPATH=. python scripts/seed_data.py &&
+      PYTHONPATH=. uvicorn src.presentation.fastapi_app:app --host 0.0.0.0 --port 8000"
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "4173:80"
+    depends_on:
+      - api
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - nginx_cache:/var/cache/nginx
+    depends_on:
+      - api
+      - web
+
+volumes:
+  pgdata:
+  nginx_cache:
