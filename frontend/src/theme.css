@@ -1,0 +1,15 @@
+:root {
+  --ink-bg: #121212;
+  --ink-panel: #1a1a1a;
+  --ink-panel-elevated: #222222;
+  --ink-border: #2a2a2a;
+  --ink-text: #e2e8f0;
+  --ink-text-muted: #94a3b8;
+  --ink-accent: #8b5cf6;
+  --ink-accent-dim: #6d28d9;
+  --ink-danger: #f87171;
+  --ink-success: #4ade80;
+  --ink-glass: rgba(26, 26, 26, 0.72);
+  --ink-radius: 12px;
+  --ink-font: ui-sans-serif, system-ui, sans-serif;
+}
